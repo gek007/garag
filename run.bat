@@ -2,8 +2,6 @@
 echo Starting Garage Management System...
 echo.
 
-set FLASK_ENV=production 
-
 REM Run the application
 echo Starting Flask application...
 echo.
