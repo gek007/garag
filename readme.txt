@@ -1,3 +1,10 @@
+ # install uv 
+    powershell -c "irm  https://astral.sh/uv/install.ps1 | iex"
+
+# restart terminal and check 
+   uv --version
+
+
 	1. pip install uv
 	2. cd ..\garage\
 	3. uv sync 
