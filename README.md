@@ -1,3 +1,63 @@
+## Garage Car Service Manager
+
+Simple full‑stack app (Flask + SQLite + HTML/Bootstrap frontend) to manage car service records in a small garage.
+
+You can:
+- **Save records** with car number, model, owner/person name, service details, service date, and next service date.
+- **Search history** by owner/person name and/or car number.
+
+---
+
+### 1. Requirements
+
+- Python 3.9+ installed
+- `pip` available in your PATH
+
+---
+
+### 2. Install dependencies
+
+Open PowerShell in the project folder (`g:\Cursor\garag1`) and run:
+
+```powershell
+pip install -r requirements.txt
+```
+
+---
+
+### 3. Run the backend + frontend
+
+From the same folder:
+
+```powershell
+python app.py
+```
+
+You should see Flask starting on `http://127.0.0.1:5000`.
+
+Then open a browser and go to:
+
+- `http://127.0.0.1:5000`
+
+The **frontend page** is served by Flask and already connected to the backend APIs.
+
+---
+
+### 4. How it works
+
+- **Database**: `garage.db` SQLite file is created automatically in the project folder.
+- **Table**: One table `car_services` with:
+  - `car_number`, `model`, `person`, `description`, `service_date`, `next_service_date`.
+- **APIs**:
+  - `POST /api/services` – save a new service record (JSON body).
+  - `GET /api/services?car_number=...&person=...` – search records (any filter is optional).
+
+The main page has:
+- A **form** on the left to add a new service record.
+- A **search area** on the right to filter by car number and/or owner/person name and see past work.
+
+
+
 # garage
 
 
