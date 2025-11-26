@@ -350,6 +350,6 @@ def send_sms():
 
 if __name__ == "__main__":
     init_db()
-    app.run(debug=False)
+    app.run(debug=False, use_reloader=False)
 
 
