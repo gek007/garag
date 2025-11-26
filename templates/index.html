@@ -233,11 +233,12 @@
                         <th>Телефон</th>
                         <th>Номер авто</th>
                         <th>Последнее обслуживание</th>
+                        <th>Действия</th>
                       </tr>
                     </thead>
                     <tbody id="date-results-body">
                       <tr>
-                        <td colspan="5" class="text-center text-muted">
+                        <td colspan="6" class="text-center text-muted">
                           Укажите дату и нажмите «Найти клиентов», чтобы увидеть список.
                         </td>
                       </tr>
@@ -319,18 +320,23 @@
                 : "Запись обновлена.",
               "success"
             );
+            
+            // Auto-search to show the new/updated entry
+            const savedCarNumber = payload.car_number;
             editingId = null;
             (e.target).reset();
+            
+            // Trigger search with the saved car number
+            if (savedCarNumber) {
+              document.getElementById("search_car_number").value = savedCarNumber;
+              document.getElementById("search-form").dispatchEvent(new Event("submit"));
+            }
           } catch (err) {
             showFormMessage(err.message, "danger");
           }
         });
 
-      document
-        .getElementById("search-form")
-        .addEventListener("submit", async (e) => {
-          e.preventDefault();
-
+      async function performSearch() {
           const params = new URLSearchParams();
           const carNumber = document
             .getElementById("search_car_number")
@@ -358,7 +364,7 @@
 
           const body = document.getElementById("results-body");
           body.innerHTML =
-            '<tr><td colspan="9" class="text-center text-muted">Поиск...</td></tr>';
+            '<tr><td colspan="10" class="text-center text-muted">Поиск...</td></tr>';
 
           try {
             const res = await fetch(url);
@@ -408,7 +414,19 @@
           } catch (err) {
             body.innerHTML = `<tr><td colspan="10" class="text-center text-danger">${err.message}</td></tr>`;
           }
+      }
+
+      document
+        .getElementById("search-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          await performSearch();
         });
+
+      // Load all records on page load
+      window.addEventListener("DOMContentLoaded", async () => {
+        await performSearch();
+      });
 
       // Actions in main results table (edit / delete)
       document
@@ -485,12 +503,12 @@
 
           if (!maxDate) {
             body.innerHTML =
-              '<tr><td colspan="5" class="text-center text-danger">Пожалуйста, выберите дату.</td></tr>';
+              '<tr><td colspan="6" class="text-center text-danger">Пожалуйста, выберите дату.</td></tr>';
             return;
           }
 
           body.innerHTML =
-            '<tr><td colspan="5" class="text-center text-muted">Поиск...</td></tr>';
+            '<tr><td colspan="6" class="text-center text-muted">Поиск...</td></tr>';
 
           try {
             const url = `${apiBase}/api/services/by-latest-date?max_date=${encodeURIComponent(
@@ -506,24 +524,83 @@
 
             if (!Array.isArray(data) || data.length === 0) {
               body.innerHTML =
-                '<tr><td colspan="5" class="text-center text-muted">Клиенты не найдены.</td></tr>';
+                '<tr><td colspan="6" class="text-center text-muted">Клиенты не найдены.</td></tr>';
               return;
             }
 
             body.innerHTML = "";
             data.forEach((item, idx) => {
               const tr = document.createElement("tr");
+              tr.dataset.telephone = item.telephone;
+              tr.dataset.ownerName = `${item.owner_first_name} ${item.owner_last_name}`;
               tr.innerHTML = `
                 <td>${idx + 1}</td>
                 <td>${item.owner_first_name} ${item.owner_last_name}</td>
                 <td>${item.telephone}</td>
                 <td>${item.car_number}</td>
                 <td>${item.last_service_date}</td>
+                <td>
+                  <button type="button" class="btn btn-sm btn-outline-primary" data-action="sms">SMS</button>
+                </td>
               `;
               body.appendChild(tr);
             });
           } catch (err) {
-            body.innerHTML = `<tr><td colspan="5" class="text-center text-danger">${err.message}</td></tr>`;
+            body.innerHTML = `<tr><td colspan="6" class="text-center text-danger">${err.message}</td></tr>`;
+          }
+        });
+
+      // Handle SMS button clicks in date results table
+      document
+        .getElementById("date-results-body")
+        .addEventListener("click", async (e) => {
+          const btn = e.target.closest("button[data-action='sms']");
+          if (!btn) return;
+
+          const row = btn.closest("tr");
+          const telephone = row.dataset.telephone;
+          const ownerName = row.dataset.ownerName;
+
+          if (!telephone) return;
+
+          const message = prompt(
+            `Отправить SMS для ${ownerName} (${telephone}):\n\nВведите сообщение:`,
+            `Здравствуйте! Напоминаем о необходимости пройти обслуживание автомобиля.`
+          );
+
+          if (!message) return;
+
+          try {
+            btn.disabled = true;
+            btn.textContent = "Отправка...";
+
+            const res = await fetch(`${apiBase}/api/send-sms`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ telephone, message }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+              throw new Error(data.error || "Ошибка отправки SMS");
+            }
+
+            alert(`SMS успешно отправлено на ${telephone}`);
+            btn.textContent = "✓ Отправлено";
+            btn.classList.remove("btn-outline-primary");
+            btn.classList.add("btn-success");
+
+            setTimeout(() => {
+              btn.textContent = "SMS";
+              btn.classList.remove("btn-success");
+              btn.classList.add("btn-outline-primary");
+              btn.disabled = false;
+            }, 3000);
+          } catch (err) {
+            alert(err.message);
+            btn.textContent = "SMS";
+            btn.disabled = false;
           }
         });
     </script>

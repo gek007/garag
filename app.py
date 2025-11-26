@@ -1,12 +1,20 @@
 from datetime import date
+import os
 
 from flask import Flask, jsonify, request, render_template
 from flask_cors import CORS
 from sqlalchemy import Column, Integer, String, Date, create_engine, or_, func
 from sqlalchemy.orm import declarative_base, sessionmaker, scoped_session
+from dotenv import load_dotenv
 
 
 DATABASE_URL = "sqlite:///garage.db"
+
+load_dotenv(override=True)
+TWILIO_ACCOUNT_SID = os.getenv('TWILIO_ACCOUNT_SID')
+TWILIO_AUTH_TOKEN = os.getenv('TWILIO_AUTH_TOKEN')
+TWILIO_PHONE_NUMBER = os.getenv('TWILIO_PHONE_NUMBER')
+
 
 engine = create_engine(DATABASE_URL, echo=False, future=True)
 SessionLocal = scoped_session(sessionmaker(bind=engine, autoflush=False, autocommit=False))
@@ -275,6 +283,61 @@ def delete_service(service_id: int):
     request.db.flush()
 
     return jsonify({"status": "deleted"})
+
+
+@app.route("/api/send-sms", methods=["POST"])
+def send_sms():
+    """
+    Send SMS to a phone number.
+    Requires Twilio credentials in environment variables:
+    - TWILIO_ACCOUNT_SID
+    - TWILIO_AUTH_TOKEN
+    - TWILIO_PHONE_NUMBER
+    """
+    data = request.json or {}
+    
+    telephone = data.get("telephone", "").strip()
+    message = data.get("message", "").strip()
+    
+    if not telephone:
+        return jsonify({"error": "Telephone number is required"}), 400
+    if not message:
+        return jsonify({"error": "Message is required"}), 400
+    
+    # Check for Twilio credentials
+    account_sid = os.environ.get("TWILIO_ACCOUNT_SID")
+    auth_token = os.environ.get("TWILIO_AUTH_TOKEN")
+    from_number = os.environ.get("TWILIO_PHONE_NUMBER")
+    
+    if not all([account_sid, auth_token, from_number]):
+        return jsonify({
+            "error": "SMS service not configured. Please set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_PHONE_NUMBER environment variables."
+        }), 503
+    
+    try:
+        from twilio.rest import Client
+        
+        client = Client(account_sid, auth_token)
+        
+        sms_message = client.messages.create(
+            body=message,
+            from_=from_number,
+            to=telephone
+        )
+        
+        return jsonify({
+            "status": "sent",
+            "sid": sms_message.sid,
+            "to": telephone
+        })
+    except ImportError:
+        return jsonify({
+            "error": "Twilio library not installed. Run: uv add twilio"
+        }), 503
+    except Exception as e:
+        return jsonify({
+            "error": f"Failed to send SMS: {str(e)}"
+        }), 500
 
 
 if __name__ == "__main__":
