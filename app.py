@@ -3,7 +3,7 @@ import os
 
 from flask import Flask, jsonify, request, render_template
 from flask_cors import CORS
-from sqlalchemy import Column, Integer, String, Date, create_engine, or_, func
+from sqlalchemy import Column, Integer, String, Date, create_engine, false, or_, func
 from sqlalchemy.orm import declarative_base, sessionmaker, scoped_session
 from dotenv import load_dotenv
 
@@ -350,6 +350,6 @@ def send_sms():
 
 if __name__ == "__main__":
     init_db()
-    app.run(debug=True)
+    app.run(debug=False)
 
 
