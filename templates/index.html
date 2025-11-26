@@ -326,10 +326,11 @@
             editingId = null;
             (e.target).reset();
             
-            // Trigger search with the saved car number
-            if (savedCarNumber) {
-              document.getElementById("search_car_number").value = savedCarNumber;
-              document.getElementById("search-form").dispatchEvent(new Event("submit"));
+            // Trigger search to refresh the list
+            try {
+              await performSearch();
+            } catch (searchErr) {
+              console.error("Search failed after save:", searchErr);
             }
           } catch (err) {
             showFormMessage(err.message, "danger");
