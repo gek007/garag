@@ -182,7 +182,8 @@ def search_latest_by_date():
     except ValueError:
         return jsonify({"error": "Invalid max_date format, use YYYY-MM-DD"}), 400
 
-    # Subquery: latest service date per owner (name + telephone)
+    # Subquery: latest service date per customer (name + telephone + car)
+    # Group by owner AND car to show each car separately
     subq = (
         request.db.query(
             CarService.owner_first_name.label("first_name"),
@@ -200,10 +201,17 @@ def search_latest_by_date():
         .subquery()
     )
 
+    # Filter for records where last service was strictly before max_date (not including the date itself)
     rows = (
-        request.db.query(subq.c.first_name, subq.c.last_name, subq.c.telephone, subq.c.car_number, subq.c.last_service_date)
-        .filter(subq.c.last_service_date <= max_date)
-        .order_by(subq.c.last_service_date.desc(), subq.c.last_name, subq.c.first_name)
+        request.db.query(
+            subq.c.first_name, 
+            subq.c.last_name, 
+            subq.c.telephone, 
+            subq.c.car_number, 
+            subq.c.last_service_date
+        )
+        .filter(subq.c.last_service_date < max_date)
+        .order_by(subq.c.last_service_date.asc(), subq.c.last_name, subq.c.first_name)
         .all()
     )
 
