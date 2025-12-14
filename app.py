@@ -1,7 +1,9 @@
 from datetime import date
 import os
+import json
+from werkzeug.utils import secure_filename
 
-from flask import Flask, jsonify, request, render_template
+from flask import Flask, jsonify, request, render_template, send_from_directory
 from flask_cors import CORS
 from sqlalchemy import Column, Integer, String, Date, create_engine, false, or_, func
 from sqlalchemy.orm import declarative_base, sessionmaker, scoped_session
@@ -9,6 +11,8 @@ from dotenv import load_dotenv
 
 
 DATABASE_URL = "sqlite:///garage.db"
+UPLOAD_FOLDER = "attached"
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'pdf', 'doc', 'docx'}
 
 load_dotenv(override=True)
 TWILIO_ACCOUNT_SID = os.getenv('TWILIO_ACCOUNT_SID')
@@ -35,6 +39,7 @@ class CarService(Base):
     service_date = Column(Date, nullable=False)
     next_service_date = Column(Date, nullable=True)
     notes = Column(String, nullable=True)
+    attachment_path = Column(String, nullable=True)  # JSON array of attached file paths
 
 
 def init_db():
@@ -42,10 +47,19 @@ def init_db():
     # If you later change columns, you may need to manually migrate or
     # delete garage.db once to recreate from scratch.
     Base.metadata.create_all(bind=engine)
+    
+    # Create uploads folder if it doesn't exist
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
 app = Flask(__name__)
 CORS(app)
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
 
 
 @app.before_request
@@ -69,9 +83,20 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/attached/<path:filename>")
+def uploaded_file(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
+
 @app.route("/api/services", methods=["POST"])
 def create_service():
-    data = request.json or {}
+    # Check if it's a multipart form (with file) or JSON
+    if request.content_type and 'multipart/form-data' in request.content_type:
+        data = request.form.to_dict()
+        files = request.files.getlist('attachments')
+    else:
+        data = request.json or {}
+        files = []
 
     required_fields = [
         "owner_first_name",
@@ -101,6 +126,19 @@ def create_service():
                 {"error": "Invalid next_service_date format, use YYYY-MM-DD"}
             ), 400
 
+    # Handle multiple file uploads
+    attachment_paths = []
+    if files:
+        from datetime import datetime
+        for file in files:
+            if file and file.filename and allowed_file(file.filename):
+                filename = secure_filename(file.filename)
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+                filename = f"{timestamp}_{filename}"
+                filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+                file.save(filepath)
+                attachment_paths.append(filename)
+
     service = CarService(
         owner_first_name=data["owner_first_name"],
         owner_last_name=data["owner_last_name"],
@@ -112,6 +150,7 @@ def create_service():
         service_date=service_date,
         next_service_date=next_service_date,
         notes=data.get("notes") or None,
+        attachment_path=json.dumps(attachment_paths) if attachment_paths else None,
     )
     request.db.add(service)
     request.db.flush()
@@ -160,6 +199,7 @@ def search_services():
             "service_date": s.service_date.isoformat(),
             "next_service_date": s.next_service_date.isoformat() if s.next_service_date else None,
             "notes": s.notes,
+            "attachments": json.loads(s.attachment_path) if s.attachment_path else [],
         }
         for s in query.all()
     ]
@@ -231,7 +271,15 @@ def search_latest_by_date():
 
 @app.route("/api/services/<int:service_id>", methods=["PUT"])
 def update_service(service_id: int):
-    data = request.json or {}
+    # Check if it's a multipart form (with file) or JSON
+    if request.content_type and 'multipart/form-data' in request.content_type:
+        data = request.form.to_dict()
+        files = request.files.getlist('attachments')
+        keep_attachments = data.get('keep_attachments', '[]')
+    else:
+        data = request.json or {}
+        files = []
+        keep_attachments = '[]'
 
     service = request.db.get(CarService, service_id)
     if not service:
@@ -265,6 +313,32 @@ def update_service(service_id: int):
                 {"error": "Invalid next_service_date format, use YYYY-MM-DD"}
             ), 400
 
+    # Handle file uploads
+    existing_attachments = json.loads(service.attachment_path) if service.attachment_path else []
+    kept_attachments = json.loads(keep_attachments)
+    
+    # Delete files that are not being kept
+    for old_file in existing_attachments:
+        if old_file not in kept_attachments:
+            old_filepath = os.path.join(app.config['UPLOAD_FOLDER'], old_file)
+            if os.path.exists(old_filepath):
+                os.remove(old_filepath)
+    
+    # Add new files
+    new_attachments = kept_attachments.copy()
+    if files:
+        from datetime import datetime
+        for file in files:
+            if file and file.filename and allowed_file(file.filename):
+                filename = secure_filename(file.filename)
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+                filename = f"{timestamp}_{filename}"
+                filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+                file.save(filepath)
+                new_attachments.append(filename)
+    
+    service.attachment_path = json.dumps(new_attachments) if new_attachments else None
+
     service.owner_first_name = data["owner_first_name"]
     service.owner_last_name = data["owner_last_name"]
     service.telephone = data["telephone"]
@@ -286,6 +360,14 @@ def delete_service(service_id: int):
     service = request.db.get(CarService, service_id)
     if not service:
         return jsonify({"error": "Service record not found"}), 404
+
+    # Delete all attached files if exist
+    if service.attachment_path:
+        attachment_paths = json.loads(service.attachment_path)
+        for attachment in attachment_paths:
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], attachment)
+            if os.path.exists(filepath):
+                os.remove(filepath)
 
     request.db.delete(service)
     request.db.flush()

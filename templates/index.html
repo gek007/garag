@@ -17,6 +17,38 @@
         gap: 0.9rem;
         align-items: stretch;
       }
+      .file-modal {
+        display: none;
+        position: fixed;
+        z-index: 9999;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.9);
+      }
+      .file-modal-content {
+        margin: auto;
+        display: block;
+        max-width: 90%;
+        max-height: 90%;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
+      .file-modal-close {
+        position: absolute;
+        top: 15px;
+        right: 35px;
+        color: #f1f1f1;
+        font-size: 40px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .file-modal-close:hover {
+        color: #bbb;
+      }
       .layout-left {
         flex: 4;
         display: flex;
@@ -135,6 +167,15 @@
                   <label class="form-label">След. дата обслуживания</label>
                   <input type="date" class="form-control" id="next_service_date" />
                 </div>
+                <div class="mb-3">
+                  <label class="form-label">Добавить файлы</label>
+                  <div>
+                    <input type="file" class="form-control d-none" id="attachments" accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx" multiple />
+                    <button type="button" class="btn btn-outline-secondary" id="file-button">Выбрать файл</button>
+                  </div>
+                  <small class="form-text text-muted">Поддерживаемые форматы: JPG, PNG, GIF, PDF, DOC, DOCX (макс. 16MB каждый). Можно выбирать файлы несколько раз для добавления.</small>
+                  <div id="attachments-preview" class="mt-2"></div>
+                </div>
                 <div class="d-grid gap-2">
                   <button type="submit" class="btn btn-primary">Сохранить запись</button>
                 </div>
@@ -252,13 +293,166 @@
       </div>
     </div>
 
+    <!-- File preview modal -->
+    <div id="fileModal" class="file-modal">
+      <span class="file-modal-close">&times;</span>
+      <img class="file-modal-content" id="modalImage" style="display:none;">
+      <iframe class="file-modal-content" id="modalIframe" style="display:none; width: 90%; height: 90%;"></iframe>
+    </div>
+
     <script>
       const apiBase = "";
       let editingId = null;
+      let currentAttachments = [];
+      let keptAttachments = [];
+      let pendingFiles = []; // Store files to be uploaded
 
       function showFormMessage(text, type = "success") {
         const el = document.getElementById("form-message");
         el.innerHTML = `<div class="alert alert-${type} py-2 mb-0">${text}</div>`;
+      }
+
+      // Modal functionality
+      const modal = document.getElementById("fileModal");
+      const modalImg = document.getElementById("modalImage");
+      const modalIframe = document.getElementById("modalIframe");
+      const closeBtn = document.querySelector(".file-modal-close");
+
+      function openFileInModal(url, fileType) {
+        modal.style.display = "block";
+        
+        if (['jpg', 'jpeg', 'png', 'gif'].includes(fileType)) {
+          modalImg.src = url;
+          modalImg.style.display = "block";
+          modalIframe.style.display = "none";
+        } else if (fileType === 'pdf') {
+          modalIframe.src = url;
+          modalIframe.style.display = "block";
+          modalImg.style.display = "none";
+        } else {
+          // For other files, open in new tab
+          window.open(url, '_blank');
+          modal.style.display = "none";
+        }
+      }
+
+      closeBtn.onclick = function() {
+        modal.style.display = "none";
+        modalImg.src = "";
+        modalIframe.src = "";
+      }
+
+      modal.onclick = function(e) {
+        if (e.target === modal) {
+          modal.style.display = "none";
+          modalImg.src = "";
+          modalIframe.src = "";
+        }
+      }
+
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && modal.style.display === "block") {
+          modal.style.display = "none";
+          modalImg.src = "";
+          modalIframe.src = "";
+        }
+      });
+
+      // Custom file button
+      document.getElementById("file-button").addEventListener("click", function() {
+        document.getElementById("attachments").click();
+      });
+
+      // Handle file input preview - accumulate files instead of replacing
+      document.getElementById("attachments").addEventListener("change", function(e) {
+        const newFiles = Array.from(e.target.files);
+        
+        // Add new files to pending list (avoid duplicates by name)
+        newFiles.forEach(file => {
+          if (!pendingFiles.find(f => f.name === file.name && f.size === file.size)) {
+            pendingFiles.push(file);
+          }
+        });
+        
+        // Clear the input so user can select same file again if needed
+        e.target.value = '';
+        
+        updateAttachmentsPreview();
+        updateFileLabel();
+      });
+
+      function updateFileLabel() {
+        // No longer needed - file label removed
+      }
+
+      function updateAttachmentsPreview() {
+        const previewDiv = document.getElementById("attachments-preview");
+        
+        previewDiv.innerHTML = "";
+        
+        // Show existing attachments being kept
+        keptAttachments.forEach(attachment => {
+          const card = createAttachmentCard(attachment, true, false);
+          previewDiv.appendChild(card);
+        });
+        
+        // Show pending files to be uploaded
+        pendingFiles.forEach(file => {
+          const card = createAttachmentCard(file, false, true);
+          previewDiv.appendChild(card);
+        });
+        
+        updateFileLabel();
+      }
+
+      function createAttachmentCard(item, isExisting, isPending) {
+        const card = document.createElement("div");
+        card.className = "card mb-2";
+        card.style.maxWidth = "400px";
+        
+        const fileName = isExisting ? item.split('_').slice(1).join('_') : item.name;
+        const filePath = isExisting ? item : null;
+        
+        card.innerHTML = `
+          <div class="card-body p-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="text-muted small">${fileName}${isPending ? ' <span class="badge bg-info">Новый</span>' : ''}</span>
+              <div style="display: flex; gap: 0.3rem;">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-action="view">Просмотр</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-action="remove">Удалить</button>
+              </div>
+            </div>
+            <div class="preview-content mt-2" style="display:none;"></div>
+          </div>
+        `;
+        
+        // Handle remove button
+        card.querySelector('[data-action="remove"]').addEventListener("click", function() {
+          if (isExisting) {
+            keptAttachments = keptAttachments.filter(a => a !== item);
+          } else if (isPending) {
+            pendingFiles = pendingFiles.filter(f => f !== item);
+          }
+          updateAttachmentsPreview();
+          updateFileLabel();
+        });
+        
+        // Handle view button
+        card.querySelector('[data-action="view"]').addEventListener("click", function() {
+          if (isExisting) {
+            // View existing file from server
+            const url = `/attached/${filePath}`;
+            const ext = filePath.split('.').pop().toLowerCase();
+            openFileInModal(url, ext);
+          } else if (isPending) {
+            // View pending file using blob URL
+            const url = URL.createObjectURL(item);
+            const ext = item.name.split('.').pop().toLowerCase();
+            openFileInModal(url, ext);
+          }
+        });
+        
+        return card;
       }
 
       document
@@ -266,23 +460,31 @@
         .addEventListener("submit", async (e) => {
           e.preventDefault();
           showFormMessage("Сохранение...", "info");
-          const payload = {
-            owner_first_name: document
-              .getElementById("owner_first_name")
-              .value.trim(),
-            owner_last_name: document
-              .getElementById("owner_last_name")
-              .value.trim(),
-            telephone: document.getElementById("telephone").value.trim(),
-            car_number: document.getElementById("car_number").value.trim(),
-            car_model: document.getElementById("car_model").value.trim(),
-            car_year: document.getElementById("car_year").value.trim(),
-            description: document.getElementById("description").value.trim(),
-            service_date: document.getElementById("service_date").value,
-            next_service_date:
-              document.getElementById("next_service_date").value || null,
-            notes: document.getElementById("notes").value.trim() || null,
-          };
+          
+          // Always use FormData when we have files or are updating with kept attachments
+          const payload = new FormData();
+          payload.append("owner_first_name", document.getElementById("owner_first_name").value.trim());
+          payload.append("owner_last_name", document.getElementById("owner_last_name").value.trim());
+          payload.append("telephone", document.getElementById("telephone").value.trim());
+          payload.append("car_number", document.getElementById("car_number").value.trim());
+          payload.append("car_model", document.getElementById("car_model").value.trim());
+          payload.append("car_year", document.getElementById("car_year").value.trim());
+          payload.append("description", document.getElementById("description").value.trim());
+          payload.append("service_date", document.getElementById("service_date").value);
+          const nextServiceDate = document.getElementById("next_service_date").value;
+          if (nextServiceDate) payload.append("next_service_date", nextServiceDate);
+          const notes = document.getElementById("notes").value.trim();
+          if (notes) payload.append("notes", notes);
+          
+          // Add all pending files
+          pendingFiles.forEach(file => {
+            payload.append("attachments", file);
+          });
+          
+          // Add kept attachments for update operations
+          if (editingId !== null) {
+            payload.append("keep_attachments", JSON.stringify(keptAttachments));
+          }
 
           try {
             const url =
@@ -292,8 +494,7 @@
             const method = editingId === null ? "POST" : "PUT";
             const res = await fetch(url, {
               method,
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
+              body: payload,
             });
 
             const contentType = res.headers.get("content-type") || "";
@@ -321,10 +522,13 @@
               "success"
             );
             
-            // Auto-search to show the new/updated entry
-            const savedCarNumber = payload.car_number;
+            // Reset form
             editingId = null;
+            currentAttachments = [];
+            keptAttachments = [];
+            pendingFiles = [];
             (e.target).reset();
+            document.getElementById("attachments-preview").innerHTML = "";
             
             // Trigger search to refresh the list
             try {
@@ -395,6 +599,8 @@
               tr.dataset.serviceDate = item.service_date;
               tr.dataset.nextServiceDate = item.next_service_date || "";
               tr.dataset.notes = item.notes || "";
+              tr.dataset.attachments = JSON.stringify(item.attachments || []);
+              
               tr.innerHTML = `
                 <td>${idx + 1}</td>
                 <td>${item.owner_first_name} ${item.owner_last_name}</td>
@@ -406,8 +612,10 @@
                 <td>${item.next_service_date || "-"}</td>
                 <td>${item.notes || "-"}</td>
                 <td>
-                  <button type="button" class="btn btn-sm btn-outline-primary me-1" data-action="edit">Изменить</button>
-                  <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete">Удалить</button>
+                  <div style="display: flex; gap: 0.3rem;">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-action="edit">Изменить</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete">Удалить</button>
+                  </div>
                 </td>
               `;
               body.appendChild(tr);
@@ -463,6 +671,18 @@
             document.getElementById("next_service_date").value =
               row.dataset.nextServiceDate || "";
             document.getElementById("notes").value = row.dataset.notes || "";
+            
+            // Handle existing attachments
+            const attachmentsData = row.dataset.attachments || "[]";
+            currentAttachments = JSON.parse(attachmentsData);
+            keptAttachments = [...currentAttachments];
+            pendingFiles = [];
+            
+            // Clear file input
+            document.getElementById("attachments").value = "";
+            
+            // Update preview
+            updateAttachmentsPreview();
 
             showFormMessage(
               "Режим редактирования: внесите изменения и нажмите «Сохранить запись».",

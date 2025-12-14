@@ -12,3 +12,11 @@
 
 
 * taskkill /IM python.exe /F
+
+
+# last changes:
+app.py 
+garage.db 
+readme.txt
+index.html
+
