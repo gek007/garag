@@ -1,4 +1,43 @@
-readme.md
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment variables
+.env
+.env.local
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploads and attachments
 uploads/
 attached/
-*.db
+
+# OS
+.DS_Store
+Thumbs.db
+*.log
+
+# Project specific
+readme.md
