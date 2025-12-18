@@ -9,14 +9,42 @@
       rel="stylesheet"
     />
     <style>
+      :root {
+        --bg-dark: #0f1419;
+        --bg-darker: #0a0e13;
+        --card-bg: #1a1f2e;
+        --card-hover: #232937;
+        --accent-primary: #667eea;
+        --accent-secondary: #764ba2;
+        --accent-success: #10b981;
+        --text-primary: #e5e7eb;
+        --text-secondary: #9ca3af;
+        --border-color: #2d3748;
+        --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+        --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+        --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+        --shadow-glow: 0 0 20px rgba(102, 126, 234, 0.3);
+      }
+
+      * {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
       body {
         font-size: 0.95rem;
+        background: linear-gradient(135deg, var(--bg-darker) 0%, var(--bg-dark) 50%, #1a1f2e 100%);
+        background-attachment: fixed;
+        color: var(--text-primary);
+        min-height: 100vh;
       }
+
       .layout-row {
         display: flex;
-        gap: 0.9rem;
+        gap: 1.2rem;
         align-items: stretch;
       }
+
+      /* Modern Modal */
       .file-modal {
         display: none;
         position: fixed;
@@ -25,8 +53,16 @@
         top: 0;
         width: 100%;
         height: 100%;
-        background-color: rgba(0,0,0,0.9);
+        background: rgba(0, 0, 0, 0.95);
+        backdrop-filter: blur(10px);
+        animation: fadeIn 0.3s ease-out;
       }
+
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
       .file-modal-content {
         margin: auto;
         display: block;
@@ -36,78 +72,567 @@
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
+        border-radius: 12px;
+        box-shadow: var(--shadow-lg);
+        animation: zoomIn 0.3s ease-out;
       }
+
+      @keyframes zoomIn {
+        from {
+          transform: translate(-50%, -50%) scale(0.8);
+          opacity: 0;
+        }
+        to {
+          transform: translate(-50%, -50%) scale(1);
+          opacity: 1;
+        }
+      }
+
       .file-modal-close {
         position: absolute;
-        top: 15px;
-        right: 35px;
-        color: #f1f1f1;
-        font-size: 40px;
-        font-weight: bold;
+        top: 20px;
+        right: 40px;
+        color: var(--text-primary);
+        font-size: 48px;
+        font-weight: 300;
         cursor: pointer;
+        z-index: 10000;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
       }
+
       .file-modal-close:hover {
-        color: #bbb;
+        color: var(--accent-primary);
+        transform: rotate(90deg);
       }
+
       .layout-left {
         flex: 4;
         display: flex;
       }
+
       .layout-right {
         flex: 2;
         display: flex;
       }
+
       .layout-left > .card,
       .layout-right > .layout-right-inner {
         width: 100%;
         height: 100%;
       }
-      /* Reduce vertical size so both columns fit on shorter screens */
-      .compact-card-body {
-        padding: 0.6rem 0.9rem;
+
+      /* Modern Card Styling */
+      .card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        box-shadow: var(--shadow-md);
+        overflow: hidden;
+        animation: slideUp 0.4s ease-out;
       }
+
+      @keyframes slideUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .card:hover {
+        box-shadow: var(--shadow-lg), var(--shadow-glow);
+        transform: translateY(-2px);
+      }
+
+      .compact-card-body {
+        padding: 1rem 1.2rem;
+      }
+
       .compact-table {
         max-height: 250px;
       }
+
       @media (max-height: 800px) {
         .compact-table {
           max-height: 180px;
         }
       }
+
+      /* Modern Form Elements */
       .form-label {
-        margin-bottom: 0.3rem;
+        margin-bottom: 0.4rem;
         font-size: 0.9rem;
+        color: var(--text-secondary);
+        font-weight: 500;
+        letter-spacing: 0.3px;
+        text-align: left;
+        display: block;
+        width: 100%;
       }
-      .form-control, .btn {
-        padding: 0.35rem 0.65rem;
+
+      .form-control {
+        padding: 0.65rem 1rem;
         font-size: 0.95rem;
+        background: var(--bg-darker) !important;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        color: var(--text-primary) !important;
+        text-align: left;
+        width: 100%;
+        box-sizing: border-box;
       }
+
+      .form-control:focus {
+        background: var(--card-bg) !important;
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        outline: none;
+        color: var(--text-primary) !important;
+      }
+
+      .form-control::placeholder {
+        color: #6b7280;
+      }
+
+      /* Ensure input text is visible */
+      input.form-control,
+      textarea.form-control,
+      select.form-control,
+      input[type="text"],
+      input[type="tel"],
+      input[type="date"] {
+        color: var(--text-primary) !important;
+        background: var(--bg-darker) !important;
+      }
+
+      input.form-control:focus,
+      textarea.form-control:focus,
+      select.form-control:focus {
+        color: var(--text-primary) !important;
+        background: var(--card-bg) !important;
+      }
+
+      /* Date input specific styling */
+      input[type="date"] {
+        color-scheme: light;
+        position: relative;
+      }
+
+      input[type="date"]::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+        opacity: 1 !important;
+        filter: none;
+        position: relative;
+        width: 20px;
+        height: 20px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='%23e5e7eb' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z'/%3E%3C/svg%3E") center/contain no-repeat;
+      }
+
+      input[type="date"]::-webkit-calendar-picker-indicator:hover {
+        opacity: 0.7;
+      }
+
       textarea.form-control {
-        padding: 0.35rem 0.65rem;
+        padding: 0.65rem 1rem;
+        resize: vertical;
       }
+
       .mb-3 {
-        margin-bottom: 0.7rem !important;
+        margin-bottom: 1rem !important;
+        text-align: left;
       }
-      .card-header {
-        padding: 0.6rem 0.9rem;
+
+      /* Ensure all form elements are left-aligned */
+      form, .form-group, .row {
+        text-align: left;
+      }
+
+      form > div, form .row > div {
+        text-align: left;
+      }
+
+      input, textarea, select, button {
+        text-align: left;
+      }
+
+      /* Fix column alignment in forms */
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        width: 100%;
+        align-items: flex-start;
+      }
+
+      .col-md-2 {
+        flex: 0 0 auto;
+        width: 16.66666667%;
+        padding-left: 0 !important;
+        padding-right: 12px !important;
+      }
+
+      .col-md-4 {
+        flex: 0 0 auto;
+        width: 33.33333333%;
+        padding-left: 0 !important;
+        padding-right: 12px !important;
+      }
+
+      .col-md-5 {
+        flex: 0 0 auto;
+        width: 41.66666667%;
+        padding-left: 0 !important;
+        padding-right: 12px !important;
+      }
+
+      .col-md-6 {
+        flex: 0 0 auto;
+        width: 50%;
+        padding-left: 0 !important;
+        padding-right: 12px !important;
+      }
+
+      .col-md-7 {
+        flex: 0 0 auto;
+        width: 58.33333333%;
+        padding-left: 0 !important;
+        padding-right: 12px !important;
+      }
+
+      .col-md-2:last-child,
+      .col-md-4:last-child,
+      .col-md-5:last-child,
+      .col-md-6:last-child,
+      .col-md-7:last-child {
+        padding-right: 0 !important;
+      }
+
+      .col-md-6 .form-label,
+      .col-md-7 .form-label,
+      .col-md-5 .form-label,
+      .col-md-4 .form-label,
+      .col-md-2 .form-label {
+        text-align: left;
+        width: 100%;
+        display: block;
+      }
+
+      .col-md-6 .form-control,
+      .col-md-7 .form-control,
+      .col-md-5 .form-control,
+      .col-md-4 .form-control,
+      .col-md-2 .form-control {
+        width: 100%;
+        box-sizing: border-box;
+      }
+
+      /* Modern Buttons */
+      .btn {
+        padding: 0.55rem 1.2rem;
         font-size: 0.95rem;
+        border-radius: 10px;
+        font-weight: 500;
+        border: none;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
       }
-      .table {
+
+      .btn::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 0;
+        height: 0;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        transform: translate(-50%, -50%);
+        transition: width 0.6s, height 0.6s;
+      }
+
+      .btn:hover::before {
+        width: 300px;
+        height: 300px;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        color: white;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-primary:hover {
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        transform: translateY(-2px);
+      }
+
+      .btn-secondary {
+        background: linear-gradient(135deg, #4b5563, #6b7280);
+        color: white;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .btn-secondary:hover {
+        box-shadow: var(--shadow-md);
+      }
+
+      .btn-outline-primary {
+        background: transparent;
+        border: 2px solid var(--accent-primary);
+        color: var(--accent-primary);
+      }
+
+      .btn-outline-primary:hover {
+        background: var(--accent-primary);
+        color: white;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-outline-danger {
+        background: transparent;
+        border: 2px solid #ef4444;
+        color: #ef4444;
+      }
+
+      .btn-outline-danger:hover {
+        background: #ef4444;
+        color: white;
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+      }
+
+      .btn-outline-secondary {
+        background: transparent;
+        border: 2px solid var(--border-color);
+        color: var(--text-secondary);
+      }
+
+      .btn-outline-secondary:hover {
+        background: var(--card-hover);
+        border-color: var(--accent-primary);
+        color: var(--accent-primary);
+      }
+
+      .btn-sm {
+        padding: 0.35rem 0.8rem;
         font-size: 0.85rem;
       }
+
+      .btn-success {
+        background: linear-gradient(135deg, var(--accent-success), #059669);
+        color: white;
+      }
+
+      /* Card Headers with Gradient */
+      .card-header {
+        padding: 0.9rem 1.2rem;
+        font-size: 1rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .bg-primary {
+        background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)) !important;
+      }
+
+      .bg-secondary {
+        background: linear-gradient(135deg, #4b5563, #6b7280) !important;
+      }
+
+      /* Modern Tables */
+      .table {
+        font-size: 0.85rem;
+        color: var(--text-primary);
+      }
+
       .table td, .table th {
-        padding: 0.4rem;
+        padding: 0.75rem;
+        border-color: var(--border-color);
       }
+
+      .table-striped tbody tr:nth-of-type(odd) {
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .table-hover tbody tr:hover {
+        background: var(--card-hover);
+        cursor: pointer;
+      }
+
+      .table-dark {
+        background: var(--bg-darker);
+        color: var(--text-primary);
+      }
+
+      .table-light {
+        background: var(--card-bg);
+        color: var(--text-primary);
+      }
+
+      .table-responsive {
+        border-radius: 10px;
+        background: var(--bg-darker);
+      }
+
+      /* Modern Navbar */
       .navbar {
-        padding: 0.6rem 0;
-        margin-bottom: 0.9rem !important;
+        padding: 1rem 0;
+        margin-bottom: 1.5rem !important;
+        background: linear-gradient(135deg, var(--bg-darker), var(--card-bg)) !important;
+        border-bottom: 1px solid var(--border-color);
+        box-shadow: var(--shadow-md);
       }
+
       .navbar-brand {
-        font-size: 1.15rem;
+        font-size: 1.3rem;
+        font-weight: 600;
+        background: linear-gradient(135deg, var(--accent-primary), #a78bfa);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      /* Alert Messages */
+      .alert {
+        border-radius: 10px;
+        border: none;
+        padding: 0.75rem 1rem;
+        animation: slideDown 0.3s ease-out;
+      }
+
+      @keyframes slideDown {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .alert-success {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.2));
+        color: var(--accent-success);
+        border-left: 4px solid var(--accent-success);
+      }
+
+      .alert-danger {
+        background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(220, 38, 38, 0.2));
+        color: #f87171;
+        border-left: 4px solid #ef4444;
+      }
+
+      .alert-info {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+        color: var(--accent-primary);
+        border-left: 4px solid var(--accent-primary);
+      }
+
+      /* Attachment Cards */
+      .card.mb-2 {
+        background: var(--bg-darker);
+        border: 1px solid var(--border-color);
+        animation: none;
+      }
+
+      .card.mb-2:hover {
+        transform: none;
+        background: var(--card-hover);
+      }
+
+      /* Badge */
+      .badge {
+        padding: 0.3rem 0.6rem;
+        border-radius: 6px;
+        font-weight: 500;
+      }
+
+      .bg-info {
+        background: var(--accent-primary) !important;
+      }
+
+      /* Scrollbar Styling */
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: var(--bg-darker);
+        border-radius: 10px;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        border-radius: 10px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(135deg, var(--accent-secondary), var(--accent-primary));
+      }
+
+      /* Text Colors */
+      .text-muted {
+        color: var(--text-secondary) !important;
+      }
+
+      .text-white {
+        color: var(--text-primary) !important;
+      }
+
+      hr {
+        border-color: var(--border-color);
+        opacity: 0.5;
+      }
+
+      /* Additional alignment fixes for all form rows */
+      #service-form .row {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        --bs-gutter-x: 0 !important;
+      }
+
+      #service-form .row > div {
+        padding-left: 0 !important;
+      }
+
+      #service-form .row > div:not(:last-child) {
+        padding-right: 12px !important;
+      }
+
+      #service-form .row > div:last-child {
+        padding-right: 0 !important;
+      }
+
+      /* Ensure mb-3 containers don't add padding */
+      #service-form .mb-3 {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+
+      /* Specifically target the columns with mb-3 class */
+      #service-form .row > .col-md-6.mb-3,
+      #service-form .row > .col-md-7.mb-3,
+      #service-form .row > .col-md-5.mb-3,
+      #service-form .row > .col-md-4.mb-3 {
+        padding-left: 0 !important;
+      }
+
+      #service-form .row > .col-md-6.mb-3:not(:last-child),
+      #service-form .row > .col-md-7.mb-3:not(:last-child),
+      #service-form .row > .col-md-5.mb-3:not(:last-child),
+      #service-form .row > .col-md-4.mb-3:not(:last-child) {
+        padding-right: 12px !important;
       }
     </style>
   </head>
-  <body class="bg-light">
+  <body>
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
       <div class="container">
         <span class="navbar-brand">Гараж — учет обслуживания автомобилей</span>
@@ -125,7 +650,7 @@
               <form id="service-form">
                 <div class="row">
                   <div class="col-md-6 mb-3">
-                    <label class="form-label">Имя владельца</label>
+                    <label class="form-label">Имя</label>
                     <input type="text" class="form-control" id="owner_first_name" required />
                   </div>
                   <div class="col-md-6 mb-3">
@@ -142,11 +667,11 @@
                   <input type="text" class="form-control" id="car_number" required />
                 </div>
                 <div class="row">
-                  <div class="col-md-8 mb-3">
-                    <label class="form-label">Модель автомобиля</label>
+                  <div class="col-md-6 mb-3">
+                    <label class="form-label">Модель</label>
                     <input type="text" class="form-control" id="car_model" required />
                   </div>
-                  <div class="col-md-4 mb-3">
+                  <div class="col-md-6 mb-3">
                     <label class="form-label">Год выпуска</label>
                     <input type="text" class="form-control" id="car_year" required />
                   </div>
@@ -202,7 +727,7 @@
                   <input type="text" class="form-control" id="search_person" />
                 </div>
                 <div class="col-md-2">
-                  <label class="form-label">Модель автомобиля</label>
+                  <label class="form-label">Модель</label>
                   <input type="text" class="form-control" id="search_car_model" />
                 </div>
                 <div class="col-md-2">
@@ -259,7 +784,7 @@
                     <input type="date" class="form-control" id="search_max_date" />
                   </div>
                   <div class="col-md-2 d-grid">
-                    <button type="submit" class="btn btn-outline-secondary">
+                    <button type="submit" class="btn btn-secondary">
                       Найти клиентов
                     </button>
                   </div>
