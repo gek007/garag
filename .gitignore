@@ -43,3 +43,5 @@ Thumbs.db
 # Project specific
 readme.md
 SMS_*.md
+
+.env
