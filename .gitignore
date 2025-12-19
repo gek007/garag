@@ -39,5 +39,7 @@ attached/
 Thumbs.db
 *.log
 
+
 # Project specific
 readme.md
+SMS_*.md
